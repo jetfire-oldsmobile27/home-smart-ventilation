@@ -12,6 +12,9 @@
 #define WIFI_SSID  "MyLocalSSID"
 #define WIFI_PASS  "SuperSecretPassword"
 
+#define AP_SSID    "Точка-доступа"
+#define AP_PASS    "vent1234"
+
 #endif // SECRETS_H
 */
 #include "secrets.h"

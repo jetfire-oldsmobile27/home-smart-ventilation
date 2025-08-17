@@ -1,4 +1,4 @@
-// src/web.cpp
+
 #include "web.h"
 #include "storage.h"
 #include "controller.h"
@@ -223,6 +223,23 @@ input,select,button { font-size:16px; }
     </div>
   </div>
 
+  <div class="card">
+  <label class="label">Сетевые настройки</label>
+  <div class="row">
+    <div class="field">
+      <div class="label">Режим сети</div>
+      <div class="status-indicator" id="wifiModeIndicator">
+        <span class="status-dot" id="wifiModeDot"></span>
+        <span id="wifiModeText">—</span>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">IP-адрес</div>
+      <div id="ipAddress" class="select" style="padding:10px;background:var(--border-color);border-radius:10px">—</div>
+    </div>
+   </div>
+  </div>
+
   <!-- Новая плашка с влажностью -->
   <div class="card">
     <label class="label">Текущая влажность</label>
@@ -385,19 +402,19 @@ input,select,button { font-size:16px; }
     <button id="rebootBtn" class="btn btn-secondary">Перезагрузить</button>
   </div>
 
-  <div class="footer">Интерфейс оптимизирован для телефона. Все изменения сохраняются в config (LittleFS).</div>
+  <div class="footer">Все будет сохранено в постоянной памяти, если что</div>
 </div>
 
 <script>
   var initialConfig = /*REPLACE_WITH_CONFIG*/;
 
-  // Theme initialization must happen before any other JS
+
   (function() {
-    // Check for saved theme preference or system preference
+
     const savedTheme = localStorage.getItem('theme') || 'system';
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
-    // Set initial theme
+
     if (savedTheme === 'dark' || (savedTheme === 'system' && systemPrefersDark)) {
       document.documentElement.setAttribute('data-theme', 'dark');
       document.getElementById('themeIcon').textContent = '☀️';
@@ -447,7 +464,7 @@ input,select,button { font-size:16px; }
         if (this.classList.contains('dec')) value -= step;
         else value += step;
         
-        // Циклическое изменение значений
+
         if (value < min) value = max;
         if (value > max) value = min;
         
@@ -462,12 +479,12 @@ input,select,button { font-size:16px; }
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
     if (currentTheme === 'dark' || (currentTheme === 'system' && systemPrefersDark)) {
-      // Switch to light
+
       document.documentElement.setAttribute('data-theme', 'light');
       localStorage.setItem('theme', 'light');
       $('themeIcon').textContent = '🌙';
     } else {
-      // Switch to dark
+
       document.documentElement.setAttribute('data-theme', 'dark');
       localStorage.setItem('theme', 'dark');
       $('themeIcon').textContent = '☀️';
@@ -475,34 +492,34 @@ input,select,button { font-size:16px; }
   }
 
   function populateConfig(config) {
-    // Заполняем все поля из конфигурации
+
     $('deviceNameIn').value = config.deviceName || 'ventilation';
     $('mode').value = config.mode;
     $('relayActiveLow').value = config.relayActiveLow ? '1' : '0';
     
-    // Настройка времени
+
     $('onH').value = config.onH;
     $('onM').value = config.onM;
     $('offH').value = config.offH;
     $('offM').value = config.offM;
     
-    // Настройки солнца
+
     $('lat').value = config.lat;
     $('lon').value = config.lon;
     $('tz').value = config.tz;
     $('sunOnOffs').value = config.sunOnOffs;
     $('sunOffOffs').value = config.sunOffOffs;
     
-    // Настройки влажности
+
     $('hOn').value = config.hOn;
     $('hOff').value = config.hOff;
     $('minOnMin').value = config.minOnMin;
     $('minOffMin').value = config.minOffMin;
     
-    // Обновляем пороги на плашке влажности
+
     updateHumidityThresholds(config.hOn, config.hOff);
     
-    // Обновляем видимость карточек
+
     updateVisibleCards(config.mode);
   }
   
@@ -523,10 +540,10 @@ input,select,button { font-size:16px; }
       return;
     }
     
-    // Обновляем значение
+
     humidityValue.textContent = humidity.toFixed(1) + '%';
     
-    // Обновляем цвет в зависимости от уровня
+
     let color;
     if (humidity < 40) {
       color = 'var(--humidity-low)';
@@ -545,10 +562,10 @@ input,select,button { font-size:16px; }
     humidityValue.style.color = color;
     humidityBar.style.backgroundColor = color;
     
-    // Обновляем прогресс-бар
+
     humidityBar.style.width = Math.min(humidity, 100) + '%';
     
-    // Обновляем пороги
+
     updateHumidityThresholds(cfg.hOn, cfg.hOff);
   }
 
@@ -556,15 +573,14 @@ input,select,button { font-size:16px; }
     try {
       let s = await apiGET('/status');
       
-      // Обновляем динамические данные
       const humidityText = s.humidity === null ? '—' : s.humidity.toFixed(1) + '%';
       const modeNames = ['Ручной', 'По расписанию', 'По солнцу', 'По влажности'];
       $('status').textContent = `${humidityText} · ${modeNames[s.cfg.mode]}`;
-      
-      // Обновляем плашку влажности
+      $('wifiModeText').textContent = s.wifiMode === 'AP' ? 'Точка доступа' : 'Клиент сети';
+      $('wifiModeDot').classList.toggle('on', s.wifiMode === 'AP');
+      $('ipAddress').textContent = s.ipAddress || '—';
       updateHumidityDisplay(s.humidity, s.cfg);
       
-      // Статус реле
       const isRelayOn = s.relayOn;
       const isManualMode = s.cfg.mode === 0;
       
@@ -583,23 +599,23 @@ input,select,button { font-size:16px; }
       statusDot.className = 'status-dot';
       statusDot.classList.add(isRelayOn ? 'on' : 'off');
       
-      // Пины
+
       $('pins').textContent = `Реле: ${s.relayPin} · Датчик: ${s.dhtPin}`;
     } catch(e) {
       console.error('load error', e);
       $('status').textContent = 'Ошибка загрузки данных';
       
-      // Также обновляем плашку влажности при ошибке
+
       updateHumidityDisplay(NaN, initialConfig);
     }
   }
 
-  // Обработчик изменения режима
+
   $('mode').addEventListener('change', function() {
     const mode = parseInt(this.value);
     updateVisibleCards(mode);
     
-    // Если переключились не в ручной режим, отключаем toggle
+
     if (mode !== 0) {
       $('relayToggle').disabled = true;
     } else {
@@ -607,11 +623,11 @@ input,select,button { font-size:16px; }
     }
   });
 
-  // Обработчик toggle реле
+
   $('relayToggle').addEventListener('change', async () => {
     const isChecked = $('relayToggle').checked;
     
-    // Если не в ручном режиме, автоматически переключаем режим
+
     if (parseInt($('mode').value) !== 0) {
       $('mode').value = 0;
       updateVisibleCards(0);
@@ -622,12 +638,12 @@ input,select,button { font-size:16px; }
         mode: 0,
         manualOn: isChecked ? 1 : 0 
       });
-      // Не обновляем сразу, дадим серверу обработать
+
       setTimeout(loadDynamicData, 300);
     } catch(e) {
       console.error('toggle error', e);
       alert('Не удалось изменить состояние реле');
-      // Возвращаем предыдущее состояние
+
       $('relayToggle').checked = !isChecked;
     }
   });
@@ -673,12 +689,12 @@ input,select,button { font-size:16px; }
     }
   });
 
-  // Инициализация
+
   document.addEventListener('DOMContentLoaded', () => {
-    // Theme toggle
+
     $('themeToggle').addEventListener('click', toggleTheme);
     
-    // Заполняем конфигурацию из встроенных данных
+
     populateConfig(initialConfig);
     
     setupTimeControls();
@@ -693,7 +709,6 @@ input,select,button { font-size:16px; }
 void handleIndex() {
   if (!srv || !cfgPtr) return;
   
-  // Создаем JSON только с конфигурацией (без динамических данных)
   StaticJsonDocument<1024> doc;
   JsonObject c = doc.createNestedObject("cfg");
   c["deviceName"] = cfgPtr->deviceName;
@@ -715,18 +730,15 @@ void handleIndex() {
   c["relayActiveLow"] = cfgPtr->relayActiveLow ? 1 : 0;
 
   String configJson;
-  serializeJson(doc["cfg"], configJson);  // Только объект cfg
+  serializeJson(doc["cfg"], configJson);  
 
-  // Копируем шаблон из PROGMEM в RAM
   String html = FPSTR(INDEX_HTML_TEMPLATE);
   
-  // Заменяем маркер на JSON конфигурации
   html.replace("/*REPLACE_WITH_CONFIG*/", configJson);
   
   srv->send(200, "text/html; charset=utf-8", html);
 }
 
-// Остальные функции без изменений
 void handleStatus(){
   if(!srv || !cfgPtr) return;
   StaticJsonDocument<1024> doc;
@@ -753,6 +765,14 @@ void handleStatus(){
   c["minOnMin"] = (int)(cfgPtr->minOnMs / 60000UL);
   c["minOffMin"] = (int)(cfgPtr->minOffMs / 60000UL);
   c["relayActiveLow"] = cfgPtr->relayActiveLow?1:0;
+
+  #ifdef WIFI_MODE_AP
+    doc["wifiMode"] = "Точка доступа";
+    doc["ipAddress"] = WiFi.softAPIP().toString();
+  #else
+    doc["wifiMode"] = "Клиент";
+    doc["ipAddress"] = WiFi.localIP().toString();
+  #endif
 
   doc["relayPin"] = s_relayPin;
   doc["dhtPin"] = s_dhtPin;

@@ -43,7 +43,7 @@ void setup(){
   }
 
   controller_begin(cfg, RELAY_PIN, DHT_PIN, DHT_TYPE);
-  web_begin(server, cfg);
+  web_begin(server, cfg, RELAY_PIN, DHT_PIN);
 }
 
 void loop(){
